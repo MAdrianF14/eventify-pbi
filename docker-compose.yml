@@ -1,0 +1,71 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: eventify_app
+    restart: unless-stopped
+    working_dir: /var/www/html
+    volumes:
+       - ./:/var/www/html
+       - ./storage/app/public:/var/www/html/public/storage  
+    ports:
+      - "8000:8000"
+    networks:
+      - eventify
+    depends_on:
+      - mysql
+    command: php artisan serve --host=0.0.0.0 --port=8000
+    deploy:
+      resources:
+        limits:
+          cpus: '2'
+          memory: 1G
+        reservations:
+          cpus: '1'
+          memory: 512M
+
+  # HAPUS atau COMMENT service nginx
+  # nginx:
+  #   image: nginx:alpine
+  #   ...
+
+  mysql:
+    image: mysql:8.0
+    container_name: eventify_mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: eventify_db
+      MYSQL_USER: eventify_user
+      MYSQL_PASSWORD: eventify_password
+      MYSQL_ROOT_PASSWORD: root_password
+    volumes:
+      - mysql_data:/var/lib/mysql
+    ports:
+      - "3306:3306"
+    networks:
+      - eventify
+
+  phpmyadmin:
+    image: phpmyadmin/phpmyadmin
+    container_name: eventify_phpmyadmin
+    restart: unless-stopped
+    environment:
+      PMA_HOST: mysql
+      PMA_PORT: 3306
+      PMA_USER: eventify_user
+      PMA_PASSWORD: eventify_password
+    ports:
+      - "8081:80"
+    networks:
+      - eventify
+    depends_on:
+      - mysql
+
+networks:
+  eventify:
+    driver: bridge
+
+volumes:
+  mysql_data:
+    driver: local
